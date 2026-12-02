@@ -37,6 +37,7 @@ from context import UserContext
 from evals.agent_associations import get_agent_tag_value_id, ensure_dataset_agent_tag
 from evals.helpers import final_text, pii_counts
 
+from unittest.mock import patch
 
 EVALUATOR_FILE = PROJECT_ROOT / "evals" / "evaluators-offline.py"
 DEFAULT_DATASET_NAME = "chinook-support-bot"
@@ -452,6 +453,14 @@ async def amain(args: argparse.Namespace) -> int:
 
         project = os.getenv("LANGSMITH_PROJECT")
 
+        # https://docs.python.org/3/library/unittest.mock.html#unittest.mock.patch
+        # if we want to mock the tool call
+        mock_album_output = (
+            "Albums similar to 'Let There Be Rock':\n"
+            "  - Greatest Hits by Lenny Kravitz (30 genre-matching tracks)"
+        )
+        # with patch("tools.find_similar_albums.coroutine", return_value=mock_album_output):
+
         experiment = await aevaluate(
             _target,
             data=args.dataset_name,
@@ -459,7 +468,7 @@ async def amain(args: argparse.Namespace) -> int:
             metadata={
                 "application": project,
                 "environment": "offline-evaluation",
-            },            
+            },
             client=client,
         )
         print(f"Experiment complete: {experiment}")
