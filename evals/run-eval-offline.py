@@ -455,12 +455,18 @@ async def amain(args: argparse.Namespace) -> int:
 
         # https://docs.python.org/3/library/unittest.mock.html#unittest.mock.patch
         # if we want to mock the tool call
-        mock_album_output = (
-            "Albums similar to 'Let There Be Rock':\n"
-            "  - Greatest Hits by Lenny Kravitz (30 genre-matching tracks)"
-        )
+        # mock_album_output = (
+        #     "Albums similar to 'Let There Be Rock':\n"
+        #     "  - Greatest Hits by Lenny Kravitz (30 genre-matching tracks)"
+        # )
         # with patch("tools.find_similar_albums.coroutine", return_value=mock_album_output):
 
+        # mock_reply = ChatResult(generations=[
+        #     ChatGeneration(message=AIMessage(content="Try Greatest Hits by Lenny Kravitz."))
+        # ])
+        
+        # with patch("agent.model._agenerate", return_value=mock_reply):
+            
         experiment = await aevaluate(
             _target,
             data=args.dataset_name,
