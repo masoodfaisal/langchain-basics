@@ -41,6 +41,7 @@ from unittest.mock import patch
 
 EVALUATOR_FILE = PROJECT_ROOT / "evals" / "evaluators-offline.py"
 DEFAULT_DATASET_NAME = "chinook-support-bot"
+DEFAULT_JUDGE_BASE_URL = "https://gateway.smith.langchain.com/openai/v1"
 CORRECTNESS_PROMPT_NAME = "chinook-offline-correctness-judge"
 CONCISENESS_PROMPT_NAME = "chinook-offline-conciseness-judge"
 REUSABLE_EVALUATOR_VERSION = 3
@@ -193,20 +194,28 @@ def _hosted_judge_manifest(
     prompt: StructuredPrompt,
     model_name: str,
 ) -> dict[str, Any]:
-    """Serialize a judge with the gateway configuration used by hosted evaluators."""
+    """Serialize a judge that resolves its credential in LangSmith."""
+    base_url = os.getenv("EVAL_JUDGE_BASE_URL") or DEFAULT_JUDGE_BASE_URL
+    default_secret = (
+        "LC_GATEWAY_KEY"
+        if base_url.rstrip("/") == DEFAULT_JUDGE_BASE_URL
+        else "EVAL_JUDGE_API_KEY"
+    )
+    api_key_secret = os.getenv("EVAL_JUDGE_API_KEY_SECRET") or default_secret
     model = ChatOpenAI(
         model=model_name,
         temperature=0,
-        base_url="https://gateway.smith.langchain.com/openai/v1",
+        base_url=base_url,
+        api_key="unused-for-serialization",
     )
     manifest = dumpd(prep_obj_for_push(prompt | model))
     model_kwargs = manifest["kwargs"]["last"]["kwargs"]["bound"]["kwargs"]
-    # ChatOpenAI defaults to OPENAI_API_KEY when serializing. Hosted judges
-    # must resolve the gateway's secret reference, not the provider's key.
+    # LangChain serializes ChatOpenAI's key as an OPENAI_API_KEY reference.
+    # Point it at the secret that the hosted judge should resolve.
     model_kwargs["openai_api_key"] = {
         "lc": 1,
         "type": "secret",
-        "id": ["LC_GATEWAY_KEY"],
+        "id": [api_key_secret],
     }
     return manifest
 

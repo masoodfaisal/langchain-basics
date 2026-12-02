@@ -161,6 +161,27 @@ def test_hosted_judges_upload_gateway_and_secret_reference(
     assert local_api_key not in json.dumps(uploaded)
 
 
+@pytest.mark.parametrize("secret_name", [None, "CUSTOM_JUDGE_KEY"])
+def test_hosted_judge_uses_custom_endpoint_without_local_api_key(
+    run_eval_offline: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    secret_name: str | None,
+) -> None:
+    base_url = "https://judge.example.invalid/v1"
+    environment = {"EVAL_JUDGE_BASE_URL": base_url}
+    if secret_name is not None:
+        environment["EVAL_JUDGE_API_KEY_SECRET"] = secret_name
+    monkeypatch.setattr(run_eval_offline.os, "environ", environment)
+
+    manifest = run_eval_offline._judge_chain("judge-model")
+
+    model = manifest["kwargs"]["last"]["kwargs"]["bound"]["kwargs"]
+    assert model["model_name"] == "judge-model"
+    assert model["openai_api_base"] == base_url
+    assert model["openai_api_key"]["id"] == [secret_name or "EVAL_JUDGE_API_KEY"]
+    assert "unused-for-serialization" not in json.dumps(manifest)
+
+
 @pytest.mark.parametrize("replace", [False, True], ids=["create", "update"])
 @pytest.mark.parametrize(
     ("upsert_name", "builder_name", "expected_variables"),

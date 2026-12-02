@@ -123,7 +123,14 @@ Optional configuration:
 | `EMBEDDING_CACHE_DIR` | `.cache/fastembed` | Changes the local embedding-model cache directory. |
 | `LANGSMITH_API_KEY` | none | Enables LangSmith evaluation workflows. |
 | `LANGSMITH_PROJECT` | `agent` | Selects the LangSmith tracing project. |
-| `EVAL_JUDGE_MODEL` | `gpt-4o-mini` | Selects the judge model used by the offline runner. |
+| `EVAL_JUDGE_MODEL` | `gpt-4o-mini` | Selects the model for both offline LLM judges. `--judge-model` takes precedence. |
+| `EVAL_JUDGE_BASE_URL` | `https://gateway.smith.langchain.com/openai/v1` | Selects the hosted judges' OpenAI-compatible API base URL. |
+| `EVAL_JUDGE_API_KEY_SECRET` | `LC_GATEWAY_KEY` on the default URL, `EVAL_JUDGE_API_KEY` on a custom URL | Names the LangSmith workspace secret that holds the judge endpoint's API key. |
+
+The hosted judges call the model from LangSmith. For a custom endpoint, make it
+reachable from LangSmith and save the API key in the same workspace as the
+evaluators. Run `evals/run-eval-offline.py` with `--replace` to apply new judge
+settings to existing evaluators.
 
 The embedding model may be downloaded from Hugging Face on first startup.
 
